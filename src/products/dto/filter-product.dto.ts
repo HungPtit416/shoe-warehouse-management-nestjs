@@ -1,0 +1,19 @@
+import { IsOptional, IsNumber, IsString } from 'class-validator';
+
+export class FilterProductDto {
+  @IsOptional()
+  @IsNumber()
+  categoryId?: number;
+
+  @IsOptional()
+  @IsNumber()
+  sizeId?: number;
+
+  @IsOptional()
+  @IsNumber()
+  colorId?: number;
+
+  @IsOptional()
+  @IsString()
+  search?: string;
+}
