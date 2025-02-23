@@ -37,8 +37,7 @@ export class ProductsController extends CoreController {
   @Get()
   async findAll(@Query() filterDto: FilterProductDto) {
     const data = await this.productsService.findAll(filterDto);
-    const totalProducts = data.length;
-    return { data, totalProducts };
+    return { data };
   }
 
   @Get('filters')

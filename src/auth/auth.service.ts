@@ -47,32 +47,32 @@ export class AuthService {
     };
   }
 
-  // async getAuthUser(token: string) {
-  //   try {
-  //     const payload = await this.jwtService.verifyAsync(token, { secret });
-  //     const user = await this.databaseService.user.findFirst({
-  //       where: { email: payload.email },
-  //     });
+  async getAuthUser(token: string) {
+    try {
+      const payload = await this.jwtService.verifyAsync(token, { secret });
+      const user = await this.databaseService.user.findFirst({
+        where: { email: payload.email },
+      });
 
-  //     if (!user || user.deletedAt) {
-  //       throw new UnauthorizedException();
-  //     }
+      if (!user || user.deletedAt) {
+        throw new UnauthorizedException();
+      }
 
-  //     const { password, ...output } = user;
+      const { password, ...output } = user;
 
-  //     return output;
-  //   } catch {
-  //     throw new UnauthorizedException();
-  //   }
-  // }
+      return output;
+    } catch {
+      throw new UnauthorizedException();
+    }
+  }
 
-  // delay() {
-  //   return new Promise((res) => {
-  //     setTimeout(() => {
-  //       res(true);
-  //     }, 5000);
-  //   });
-  // }
+  delay() {
+    return new Promise((res) => {
+      setTimeout(() => {
+        res(true);
+      }, 5000);
+    });
+  }
 
   // change password
   async changePassword(userId: number, password: string) {
@@ -95,8 +95,8 @@ export class AuthService {
     return true;
   }
 
-  // async logout(token: string) {
-  //   this.tokenBlacklistService.addToBlacklist(token);
-  //   return true;
-  // }
+  async logout(token: string) {
+    this.tokenBlacklistService.addToBlacklist(token);
+    return true;
+  }
 }

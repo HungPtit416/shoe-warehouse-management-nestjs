@@ -28,12 +28,12 @@ export class AuthController {
     return this.authService.login(credential);
   }
 
-  // @Get('user')
-  // getUser(@Req() request: Request) {
-  //   const [type, accessToken] = request.headers.authorization?.split(' ') ?? [];
-  //   const token = type === 'Bearer' ? accessToken : undefined;
-  //   return this.authService.getAuthUser(token);
-  // }
+  @Get('user')
+  getUser(@Req() request: Request) {
+    const [type, accessToken] = request.headers.authorization?.split(' ') ?? [];
+    const token = type === 'Bearer' ? accessToken : undefined;
+    return this.authService.getAuthUser(token);
+  }
 
   //change password
   @Patch('password-change')
@@ -62,16 +62,16 @@ export class AuthController {
     return { message: 'changed passsword successfully' };
   }
 
-  // @Post('logout')
-  // async logout(@Req() req: Request) {
-  //   const request = req as any;
-  //   const token = this.extractTokenFromHeader(request);
-  //   await this.authService.logout(token);
-  //   return { message: 'Logged out successfully' };
-  // }
+  @Post('logout')
+  async logout(@Req() req: Request) {
+    const request = req as any;
+    const token = this.extractTokenFromHeader(request);
+    await this.authService.logout(token);
+    return { message: 'Logged out successfully' };
+  }
 
-  // private extractTokenFromHeader(request: Request): string {
-  //   const [type, token] = request.headers.authorization?.split(' ') ?? [];
-  //   return token;
-  // }
+  private extractTokenFromHeader(request: Request): string {
+    const [type, token] = request.headers.authorization?.split(' ') ?? [];
+    return token;
+  }
 }

@@ -79,21 +79,39 @@ export class ProductsService {
   // }
 
   async findAll(filterDto: FilterProductDto) {
-    const { categoryId, sizeId, colorId, search } = filterDto;
+    const {
+      categoryId,
+      sizeId,
+      colorId,
+      search = '',
+      page = 1,
+      limit = 5,
+    } = filterDto;
     const where: any = {};
 
-    // Thêm điều kiện tìm kiếm theo tên nếu có
+    // Calculate skip for pagination
+    const skip = (page - 1) * limit;
+
+    // Add search condition if provided
     if (search) {
       where.OR = [{ name: { contains: search } }];
     }
 
-    // Thêm điều kiện lọc theo category nếu có
+    // Add category filter if provided
     if (categoryId) {
       where.categoryId = categoryId;
     }
 
+    // Get total count for pagination
+    const totalProducts = await this.databaseService.product.count({
+      where,
+    });
+
+    // Get paginated data
     const products = await this.databaseService.product.findMany({
       where,
+      skip,
+      take: limit,
       select: {
         id: true,
         name: true,
@@ -109,11 +127,8 @@ export class ProductsService {
         variants: {
           where: {
             AND: [
-              // Lọc theo size nếu có
               sizeId ? { sizeId: sizeId } : {},
-              // Lọc theo color nếu có
               colorId ? { colorId: colorId } : {},
-              // Chỉ lấy các variant chưa bị xóa
             ],
           },
           select: {
@@ -138,12 +153,23 @@ export class ProductsService {
       },
     });
 
-    // Lọc bỏ các sản phẩm không có variants nếu đang lọc theo size hoặc color
+    // Filter products with no variants if size or color filters are applied
+    let filteredProducts = products;
     if (sizeId || colorId) {
-      return products.filter((product) => product.variants.length > 0);
+      filteredProducts = products.filter(
+        (product) => product.variants.length > 0,
+      );
     }
 
-    return products;
+    const totalPages = Math.ceil(totalProducts / limit);
+
+    return {
+      data: filteredProducts,
+      totalProducts,
+      totalPages,
+      currentPage: page,
+      limit,
+    };
   }
 
   async findAllVariants() {
