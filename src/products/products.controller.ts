@@ -27,7 +27,7 @@ import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { ProductImportDTO } from './dto/import-product.dto';
 import { ProductExportDTO } from './dto/export-product.dto';
-import { query } from 'express';
+
 @Controller('products')
 export class ProductsController extends CoreController {
   constructor(private productsService: ProductsService) {

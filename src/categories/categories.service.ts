@@ -6,7 +6,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { categoriesError } from './const/categories.const';
 import { CategoryFilterDto } from './dto/category-filter.dto';
-import { Prisma } from '@prisma/client';
 @Injectable()
 export class CategoriesService {
   constructor(private databaseService: DatabaseService) {}
