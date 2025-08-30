@@ -11,6 +11,7 @@ import { UpdateVariantDto } from './dto/update-variant.dto';
 import { FilterProductDto } from './dto/filter-product.dto';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as QRCode from 'qrcode';
 import { ProductImportDTO } from './dto/import-product.dto';
 import { ProductExportDTO } from './dto/export-product.dto';
 @Injectable()
@@ -541,6 +542,9 @@ export class ProductsService {
         throw new BadRequestException('Product variant not found');
       }
 
+      const totalAmount = importData.quantity * importData.importPrice;
+      const qrCodeDataUrl = await this.generateQRCode(`${totalAmount}`);
+
       // Tạo transaction để đảm bảo tính nhất quán của dữ liệu
       const result = await this.databaseService.$transaction(async (prisma) => {
         // Cập nhật số lượng trong kho của variant
@@ -563,7 +567,7 @@ export class ProductsService {
             variantId: importData.variantId,
             quantity: importData.quantity,
             price: importData.importPrice,
-            totalAmount: importData.quantity * importData.importPrice,
+            totalAmount: totalAmount,
             supplier: importData.supplier,
             note: importData.note,
             status: 'COMPLETED',
@@ -587,6 +591,7 @@ export class ProductsService {
         message: 'Import successful',
         data: result,
         invoice,
+        qrCode: qrCodeDataUrl,
       };
     } catch (error) {
       throw new BadRequestException(error.message);
@@ -633,6 +638,9 @@ export class ProductsService {
         throw new BadRequestException('Insufficient stock');
       }
 
+      const totalAmount = exportData.quantity * exportData.exportPrice;
+      const qrCodeDataUrl = await this.generateQRCode(`${totalAmount}`);
+
       // Tạo transaction để đảm bảo tính nhất quán của dữ liệu
       const result = await this.databaseService.$transaction(async (prisma) => {
         // Cập nhật số lượng trong kho của variant
@@ -655,7 +663,7 @@ export class ProductsService {
             variantId: exportData.variantId,
             quantity: exportData.quantity,
             price: exportData.exportPrice,
-            totalAmount: exportData.quantity * exportData.exportPrice,
+            totalAmount: totalAmount,
             customer: exportData.customer,
             note: exportData.note,
             status: 'COMPLETED',
@@ -677,6 +685,7 @@ export class ProductsService {
         message: 'Export successful',
         data: result,
         invoice,
+        qrCode: qrCodeDataUrl,
       };
     } catch (error) {
       throw new BadRequestException(error.message);
@@ -701,5 +710,13 @@ export class ProductsService {
       note: exportBill.note,
       status: exportBill.status,
     };
+  }
+
+  async generateQRCode(data: string): Promise<string> {
+    try {
+      return await QRCode.toDataURL(data);
+    } catch (error) {
+      throw new Error(`Lỗi khi tạo QR code: ${error.message}`);
+    }
   }
 }
