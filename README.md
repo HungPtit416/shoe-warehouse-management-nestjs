@@ -1,53 +1,78 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# NestJS Shoe Shop API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API backend cho hệ thống quản lý cửa hàng giày dép, xây dựng với NestJS và Prisma ORM.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Tính năng chính
 
-## Description
+- Quản lý người dùng với xác thực JWT và phân quyền
+- Quản lý danh mục sản phẩm
+- Quản lý sản phẩm với nhiều biến thể (màu sắc, kích thước)
+- Quản lý kho hàng với giao dịch nhập/xuất
+- Upload và quản lý hình ảnh sản phẩm
+- Soft delete cho các entities chính
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Công nghệ sử dụng
 
-## Project setup
+- NestJS
+- Prisma ORM
+- SQLite Database
+- JWT Authentication
+- Redis (token blacklist)
+- Class Validator
+- Helmet (security)
+
+## Cài đặt
 
 ```bash
-$ npm install
+npm install
 ```
 
-## Compile and run the project
+## Migration Database
 
 ```bash
-# development
-$ npm run start
+# Development
+npm run prisma:migrate:dev
 
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+# Production
+npm run prisma:migrate:prod
 ```
 
-## Run tests
+## Seed dữ liệu
 
 ```bash
+npm run seed:dev
+```
+
+## Chạy ứng dụng
+
+```bash
+# Development mode
+npm run start:dev
+
+# Production mode
+npm run start:prod
+```
+
+## Cấu trúc Database
+
+- **User**: Quản lý người dùng và phân quyền
+- **Category**: Danh mục sản phẩm
+- **Product**: Thông tin sản phẩm chính
+- **ProductVariant**: Biến thể sản phẩm (màu sắc, kích thước, giá, tồn kho)
+- **ProductSize**: Danh sách kích thước
+- **ProductColor**: Danh sách màu sắc
+- **StockTransaction**: Giao dịch nhập/xuất kho
+
+## API Endpoints
+
+- `/auth` - Xác thực và quản lý token
+- `/users` - Quản lý người dùng
+- `/categories` - Quản lý danh mục
+- `/products` - Quản lý sản phẩm và biến thể
+
+## License
+
+UNLICENSED
 # unit tests
 $ npm run test
 
