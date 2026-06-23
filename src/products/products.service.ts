@@ -87,6 +87,8 @@ export class ProductsService {
       search = '',
       page = 1,
       limit = 5,
+      sortBy,
+      sortOrder,
     } = filterDto;
     const where: any = {};
 
@@ -103,6 +105,11 @@ export class ProductsService {
       where.categoryId = categoryId;
     }
 
+    const orderBy: any = {};
+    if (sortBy && sortOrder) {
+      orderBy[sortBy] = sortOrder;
+    }
+
     // Get total count for pagination
     const totalProducts = await this.databaseService.product.count({
       where,
@@ -113,6 +120,7 @@ export class ProductsService {
       where,
       skip,
       take: limit,
+      orderBy: Object.keys(orderBy).length > 0 ? orderBy : undefined,
       select: {
         id: true,
         name: true,
@@ -136,7 +144,12 @@ export class ProductsService {
             id: true,
             price: true,
             stock: true,
-            image: true,
+            images: {
+              select: {
+                id: true,
+                url: true,
+              },
+            },
             size: {
               select: {
                 id: true,
@@ -181,7 +194,12 @@ export class ProductsService {
         id: true,
         price: true,
         stock: true,
-        image: true,
+        images: {
+          select: {
+            id: true,
+            url: true,
+          },
+        },
         updatedAt: true,
         product: {
           select: {
@@ -234,6 +252,7 @@ export class ProductsService {
           include: {
             size: true,
             color: true,
+            images: true,
           },
         },
       },
@@ -245,6 +264,7 @@ export class ProductsService {
   async findOneVariant(id: number) {
     const variant = await this.databaseService.productVariant.findFirst({
       where: { id },
+      include: { images: true },
     });
     if (variant) return variant;
     throw new NotFoundException();
@@ -295,7 +315,7 @@ export class ProductsService {
 
   async createVariant(
     createVariantDto: CreateVariantDto,
-    file?: Express.Multer.File,
+    files?: Array<Express.Multer.File>,
   ) {
     // Lấy thông tin product để check basePrice
     const product = await this.databaseService.product.findUnique({
@@ -318,7 +338,6 @@ export class ProductsService {
       data: {
         stock: createVariantDto.stock,
         price: finalPrice,
-        image: file ? `/uploads/${file.filename}` : createVariantDto.image,
         product: {
           connect: {
             id: createVariantDto.productId,
@@ -333,6 +352,9 @@ export class ProductsService {
           connect: {
             id: createVariantDto.colorId,
           },
+        },
+        images: {
+          create: files?.map((f) => ({ url: `/uploads/${f.filename}` })) || [],
         },
       },
     });
@@ -349,7 +371,7 @@ export class ProductsService {
   async updateVariant(
     id: number,
     updateVariantDto: UpdateVariantDto,
-    file?: Express.Multer.File,
+    files?: Array<Express.Multer.File>,
   ) {
     // Lấy variant hiện tại để check và xóa ảnh cũ nếu cần
     const currentVariant = await this.findOneVariant(id);
@@ -361,22 +383,37 @@ export class ProductsService {
     const updateData = { ...updateVariantDto };
 
     // Nếu có file mới upload
-    if (file) {
+    if (files && files.length > 0) {
       // Xóa file ảnh cũ nếu tồn tại
-      if (currentVariant.image) {
-        const oldImagePath = path.join(
-          process.cwd(),
-          // lấy đường dẫn gốc project
-          currentVariant.image.replace('/uploads/', 'uploads/'),
-        );
-        if (fs.existsSync(oldImagePath)) {
-          fs.unlinkSync(oldImagePath);
-          // Kiểm tra file có tồn tại không và xóa file nếu tồn tại
+      if (currentVariant.images && currentVariant.images.length > 0) {
+        for (const img of currentVariant.images) {
+          const oldImagePath = path.join(
+            process.cwd(),
+            img.url.replace('/uploads/', 'uploads/'),
+          );
+          if (fs.existsSync(oldImagePath)) {
+            fs.unlinkSync(oldImagePath);
+          }
         }
       }
-      // Cập nhật đường dẫn ảnh mới
-      updateData.image = `/uploads/${file.filename}`;
-    } // Update variant trong database
+      
+      await this.databaseService.productVariantImage.deleteMany({
+        where: { variantId: id },
+      });
+
+      const updatedVariant = await this.databaseService.productVariant.update({
+        where: { id },
+        data: {
+          ...updateData,
+          images: {
+            create: files.map((f) => ({ url: `/uploads/${f.filename}` })),
+          },
+        },
+      });
+      return updatedVariant;
+    } 
+    
+    // Nếu không có file mới upload, chỉ update data
     const updatedVariant = await this.databaseService.productVariant.update({
       where: { id },
       data: updateData,
@@ -408,25 +445,28 @@ export class ProductsService {
       where: {
         productId: id,
       },
+      include: { images: true }
     });
 
     // Xóa các file ảnh của variants
     for (const variant of variants) {
-      if (variant.image) {
-        try {
-          const imagePath = path.join(
-            process.cwd(),
-            variant.image.replace('/uploads/', 'uploads/'),
-          );
+      if (variant.images) {
+        for (const img of variant.images) {
+          try {
+            const imagePath = path.join(
+              process.cwd(),
+              img.url.replace('/uploads/', 'uploads/'),
+            );
 
-          if (fs.existsSync(imagePath)) {
-            fs.unlinkSync(imagePath);
+            if (fs.existsSync(imagePath)) {
+              fs.unlinkSync(imagePath);
+            }
+          } catch (error) {
+            console.error(
+              `Error deleting image for variant ${variant.id}:`,
+              error,
+            );
           }
-        } catch (error) {
-          console.error(
-            `Error deleting image for variant ${variant.id}:`,
-            error,
-          );
         }
       }
     }
@@ -439,6 +479,15 @@ export class ProductsService {
             in: variants.map((v) => v.id),
           },
           // Sử dụng in operator để xóa nhiều records cùng lúc
+        },
+      });
+
+      // Delete image records
+      await tx.productVariantImage.deleteMany({
+        where: {
+          variantId: {
+            in: variants.map((v) => v.id),
+          },
         },
       });
 
@@ -461,24 +510,31 @@ export class ProductsService {
     const variant = await this.findOneVariant(id);
 
     // Xóa file ảnh nếu tồn tại
-    if (variant.image) {
-      try {
-        const imagePath = path.join(
-          process.cwd(),
-          variant.image.replace('/uploads/', 'uploads/'),
-        );
+    if (variant.images) {
+      for (const img of variant.images) {
+        try {
+          const imagePath = path.join(
+            process.cwd(),
+            img.url.replace('/uploads/', 'uploads/'),
+          );
 
-        if (fs.existsSync(imagePath)) {
-          fs.unlinkSync(imagePath);
+          if (fs.existsSync(imagePath)) {
+            fs.unlinkSync(imagePath);
+          }
+        } catch (error) {
+          console.error('Error deleting image file:', error);
         }
-      } catch (error) {
-        console.error('Error deleting image file:', error);
       }
     }
 
     await this.databaseService.$transaction(async (tx) => {
       // First delete related stock transactions
       await tx.stockTransaction.deleteMany({
+        where: { variantId: id },
+      });
+
+      // Delete images records
+      await tx.productVariantImage.deleteMany({
         where: { variantId: id },
       });
 

@@ -74,24 +74,30 @@ export class CategoriesService {
     // First get all products and their variants to identify images to delete
     const products = await this.databaseService.product.findMany({
       where: { categoryId: id },
-      include: { variants: true },
+      include: {
+        variants: {
+          include: { images: true },
+        },
+      },
     });
 
     // Delete image files
     for (const product of products) {
       for (const variant of product.variants) {
-        if (variant.image) {
-          try {
-            const imagePath = path.join(
-              process.cwd(),
-              variant.image.replace('/uploads/', 'uploads/'),
-            );
+        if (variant.images) {
+          for (const img of variant.images) {
+            try {
+              const imagePath = path.join(
+                process.cwd(),
+                img.url.replace('/uploads/', 'uploads/'),
+              );
 
-            if (fs.existsSync(imagePath)) {
-              fs.unlinkSync(imagePath);
+              if (fs.existsSync(imagePath)) {
+                fs.unlinkSync(imagePath);
+              }
+            } catch (error) {
+              console.error(categoriesError.deleteImageError);
             }
-          } catch (error) {
-            console.error(categoriesError.deleteImageError);
           }
         }
       }
@@ -101,6 +107,15 @@ export class CategoriesService {
     await this.databaseService.$transaction(async (tx) => {
       // First delete all stock transactions
       await tx.stockTransaction.deleteMany({
+        where: {
+          variantId: {
+            in: products.flatMap((p) => p.variants.map((v) => v.id)),
+          },
+        },
+      });
+
+      // Delete images
+      await tx.productVariantImage.deleteMany({
         where: {
           variantId: {
             in: products.flatMap((p) => p.variants.map((v) => v.id)),

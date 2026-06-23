@@ -63,7 +63,7 @@ model ProductVariant {
   colorId   Int
   stock     Int          @default(0)
   price     Float // Giá riêng cho variant
-  image     String
+  images    ProductVariantImage[]
   product   Product      @relation(fields: [productId], references: [id])
   size      ProductSize  @relation(fields: [sizeId], references: [id])
   color     ProductColor @relation(fields: [colorId], references: [id])
@@ -92,6 +92,17 @@ model StockTransaction {
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
   variant     ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@index([variantId])
+}
+
+model ProductVariantImage {
+  id        Int            @id @default(autoincrement())
+  variantId Int
+  url       String
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @default(now()) @updatedAt
+  variant   ProductVariant @relation(fields: [variantId], references: [id])
 
   @@index([variantId])
 }

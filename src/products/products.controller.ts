@@ -11,7 +11,7 @@ import {
   DefaultValuePipe,
   ValidationPipe,
   UseInterceptors,
-  UploadedFile,
+  UploadedFiles,
   ParseFilePipe,
   FileTypeValidator,
 } from '@nestjs/common';
@@ -22,7 +22,7 @@ import { CreateVariantDto } from './dto/create-variant.dto';
 import { CoreController } from 'src/core/core.controller';
 import { UpdateVariantDto } from './dto/update-variant.dto';
 import { FilterProductDto } from './dto/filter-product.dto';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { ProductImportDTO } from './dto/import-product.dto';
@@ -69,7 +69,7 @@ export class ProductsController extends CoreController {
 
   @Post('variants')
   @UseInterceptors(
-    FileInterceptor('image', {
+    FilesInterceptor('images', 10, {
       storage: diskStorage({
         destination: './uploads',
         filename: (req, file, callback) => {
@@ -82,15 +82,15 @@ export class ProductsController extends CoreController {
   )
   async createVariant(
     @Body() createVariantDto: CreateVariantDto,
-    @UploadedFile(
+    @UploadedFiles(
       new ParseFilePipe({
         validators: [new FileTypeValidator({ fileType: '.(png|jpeg|jpg)' })],
         fileIsRequired: false,
       }),
     )
-    file?: Express.Multer.File,
+    files?: Array<Express.Multer.File>,
   ) {
-    return this.productsService.createVariant(createVariantDto, file);
+    return this.productsService.createVariant(createVariantDto, files);
   }
 
   @Patch(':id')
@@ -103,7 +103,7 @@ export class ProductsController extends CoreController {
 
   @Patch('variants/:id')
   @UseInterceptors(
-    FileInterceptor('image', {
+    FilesInterceptor('images', 10, {
       storage: diskStorage({
         destination: './uploads',
         filename: (req, file, callback) => {
@@ -118,15 +118,15 @@ export class ProductsController extends CoreController {
   async updateVariant(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateVariantDto: UpdateVariantDto,
-    @UploadedFile(
+    @UploadedFiles(
       new ParseFilePipe({
         validators: [new FileTypeValidator({ fileType: '.(png|jpeg|jpg)' })],
         fileIsRequired: false,
       }),
     )
-    file?: Express.Multer.File,
+    files?: Array<Express.Multer.File>,
   ) {
-    return this.productsService.updateVariant(id, updateVariantDto, file);
+    return this.productsService.updateVariant(id, updateVariantDto, files);
   }
 
   @Delete(':id')

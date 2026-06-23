@@ -22,7 +22,7 @@ export class UsersService {
   ) {}
 
   async findAll(filterDto: UserFilterDto) {
-    const { search = '', page = 1, limit = 10 } = filterDto;
+    const { search = '', page = 1, limit = 10, sortBy, sortOrder } = filterDto;
 
     // Calculate skip for pagination
     const skip = (page - 1) * limit;
@@ -35,6 +35,11 @@ export class UsersService {
       },
     });
 
+    const orderBy: any = {};
+    if (sortBy && sortOrder) {
+      orderBy[sortBy] = sortOrder;
+    }
+
     // Get paginated data
     const data = await this.databaseService.user.findMany({
       where: {
@@ -43,9 +48,7 @@ export class UsersService {
       },
       skip,
       take: limit,
-      // orderBy: {
-      //   createdAt: 'desc',
-      // },
+      orderBy: Object.keys(orderBy).length > 0 ? orderBy : undefined,
     });
 
     const totalPages = Math.ceil(totalUsers / limit);
