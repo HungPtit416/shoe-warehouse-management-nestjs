@@ -1,6 +1,6 @@
 # NestJS Shoe Shop API
 
-API backend cho hệ thống quản lý cửa hàng giày dép, xây dựng với NestJS và Prisma ORM.
+API backend cho hệ thống quản lý kho giày dép, xây dựng với NestJS và Prisma ORM.
 
 ## Tính năng chính
 
