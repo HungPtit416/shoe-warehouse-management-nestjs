@@ -13,6 +13,7 @@ import {
   ValidationPipe,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { CoreController } from 'src/core/core.controller';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
@@ -20,6 +21,8 @@ import { CategoriesService } from './categories.service';
 import { CategoryIdExistsPipe } from './providers/id-exists.pipe';
 import { CategoryFilterDto } from './dto/category-filter.dto';
 
+@ApiTags('Categories')
+@ApiBearerAuth()
 @Controller('categories')
 export class CategoriesController extends CoreController {
   constructor(private categoriesService: CategoriesService) {

@@ -7,6 +7,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import { ConfigService } from '@nestjs/config';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -40,7 +41,17 @@ async function bootstrap() {
   app.use(helmet());
   useContainer(app.select(AppModule), { fallbackOnErrors: true });
 
+  const config = new DocumentBuilder()
+    .setTitle('Shoe Shop API')
+    .setDescription('The Shoe Shop API description')
+    .setVersion('1.0')
+    .addBearerAuth()
+    .build();
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api-docs', app, document);
+
   await app.listen(port);
   console.log(`Application running in ${environment} mode on port ${port}`);
+  console.log(`Swagger docs available at http://localhost:${port}/api-docs`);
 }
 bootstrap();

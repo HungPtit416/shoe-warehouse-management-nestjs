@@ -8,20 +8,25 @@ export class DatabaseService
   extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
-  constructor(private configService: ConfigService) {
+  constructor(_configService: ConfigService) {
     const env = process.env.NODE_ENV || 'development';
     console.log(`Current environment: ${env}`);
 
-    // Use absolute paths to ensure Prisma can find the files
+    const configuredUrl = process.env.DATABASE_URL;
     const basePath = join(process.cwd(), 'prisma');
 
-    let dbUrl;
-    if (env === 'production') {
-      dbUrl = `file:${join(basePath, 'prod.db')}`;
-    } else if (env === 'test') {
-      dbUrl = `file:${join(basePath, 'test.db')}`;
-    } else {
-      dbUrl = `file:${join(basePath, 'dev.db')}`;
+    let dbUrl = configuredUrl;
+    if (!dbUrl) {
+      if (env === 'production') {
+        dbUrl = `file:${join(basePath, 'prod.db')}`;
+      } else if (env === 'test') {
+        dbUrl = `file:${join(basePath, 'test.db')}`;
+      } else {
+        dbUrl = `file:${join(basePath, 'dev.db')}`;
+      }
+    } else if (dbUrl.startsWith('file:./')) {
+      const relativePath = dbUrl.replace('file:', '');
+      dbUrl = `file:${join(process.cwd(), relativePath)}`;
     }
 
     console.log(`Using database URL: ${dbUrl}`);
