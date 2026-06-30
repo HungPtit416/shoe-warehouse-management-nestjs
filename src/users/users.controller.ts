@@ -16,6 +16,7 @@ import {
   UploadedFile,
   BadRequestException,
 } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { CoreController } from 'src/core/core.controller';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -28,6 +29,8 @@ import { HashService } from 'src/hash/hash.service';
 import { usersControllerError } from './const/users.const';
 import { UserFilterDto } from './dto/user-filter.dto';
 
+@ApiTags('Users')
+@ApiBearerAuth()
 @Controller('users')
 export class UsersController extends CoreController {
   constructor(
@@ -37,6 +40,7 @@ export class UsersController extends CoreController {
     super();
   }
 
+  @ApiOperation({ summary: 'Get all users with pagination and filtering' })
   @Get()
   async findAll(@Req() req: Request, @Query() filterDto: UserFilterDto) {
     const request = req as any;
@@ -58,6 +62,7 @@ export class UsersController extends CoreController {
     };
   }
 
+  @ApiOperation({ summary: 'Create a new user' })
   @Post()
   createUser(
     @Req() req: Request,
@@ -69,6 +74,7 @@ export class UsersController extends CoreController {
     return this.usersService.createUser(createUserDto);
   }
 
+  @ApiOperation({ summary: 'Update a user by ID' })
   @Patch(':id')
   updateUser(
     @Req() req: Request,
@@ -81,6 +87,7 @@ export class UsersController extends CoreController {
     return this.usersService.updateUser(id, updateUserDto);
   }
 
+  @ApiOperation({ summary: 'Reset a user password by ID' })
   @Patch(':id/reset-password')
   async resetPassword(
     @Req() req: Request,
@@ -92,6 +99,7 @@ export class UsersController extends CoreController {
     return this.usersService.resetPassword(id);
   }
 
+  @ApiOperation({ summary: 'Delete a user by ID' })
   @Delete(':id')
   deleteUser(@Req() req: Request, @Param('id', ParseIntPipe) id: number) {
     const request = req as any;
@@ -100,6 +108,7 @@ export class UsersController extends CoreController {
     return this.usersService.deleteUser(id);
   }
 
+  @ApiOperation({ summary: 'Get a user by ID' })
   @Get(':id')
   findOne(@Req() req: Request, @Param('id', ParseIntPipe) id: number) {
     const request = req as any;

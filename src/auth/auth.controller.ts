@@ -11,6 +11,7 @@ import {
   HttpStatus,
   BadRequestException,
 } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { AuthLoginDto } from './dto/login.dto';
 import { SkipAuth } from './decorators/skip-auth.decorator';
@@ -18,6 +19,8 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 import { Request } from 'express';
 import { changePasswordErrorMessage } from './const/auth.const';
 
+@ApiTags('Auth')
+@ApiBearerAuth()
 @Controller('auth')
 export class AuthController {
   constructor(private authService: AuthService) {}

@@ -15,6 +15,7 @@ import {
   ParseFilePipe,
   FileTypeValidator,
 } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -28,6 +29,8 @@ import { extname } from 'path';
 import { ProductImportDTO } from './dto/import-product.dto';
 import { ProductExportDTO } from './dto/export-product.dto';
 
+@ApiTags('Products')
+@ApiBearerAuth()
 @Controller('products')
 export class ProductsController extends CoreController {
   constructor(private productsService: ProductsService) {
@@ -45,11 +48,6 @@ export class ProductsController extends CoreController {
     return this.productsService.getFilterOptions();
   }
 
-  @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.productsService.findOne(id);
-  }
-
   @Get('variants/all')
   async findAllVariants() {
     const data = await this.productsService.findAllVariants();
@@ -62,12 +60,38 @@ export class ProductsController extends CoreController {
     return this.productsService.findOneVariant(id);
   }
 
+  @Get('sizes/all')
+  getAllSizes() {
+    return this.productsService.findAllSizes();
+  }
+
+  @Get('colors/all')
+  getAllColors() {
+    return this.productsService.findAllColors();
+  }
+
+  @Get('colors/:id')
+  getColor(@Param('id', ParseIntPipe) id: number) {
+    return this.productsService.getColor(id);
+  }
+
+  @Get('sizes/:id')
+  getSize(@Param('id', ParseIntPipe) id: number) {
+    return this.productsService.getSize(id);
+  }
+
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.productsService.findOne(id);
+  }
+
   @Post()
   createProduct(@Body(ValidationPipe) createProductDto: CreateProductDto) {
     return this.productsService.createProduct(createProductDto);
   }
 
   @Post('variants')
+  @ApiConsumes('multipart/form-data')
   @UseInterceptors(
     FilesInterceptor('images', 10, {
       storage: diskStorage({
@@ -102,6 +126,7 @@ export class ProductsController extends CoreController {
   }
 
   @Patch('variants/:id')
+  @ApiConsumes('multipart/form-data')
   @UseInterceptors(
     FilesInterceptor('images', 10, {
       storage: diskStorage({
@@ -137,26 +162,6 @@ export class ProductsController extends CoreController {
   @Delete('variants/:id')
   deleteVariant(@Param('id', ParseIntPipe) id: number) {
     return this.productsService.deleteVariant(id);
-  }
-
-  @Get('sizes/all')
-  getAllSizes() {
-    return this.productsService.findAllSizes();
-  }
-
-  @Get('colors/all')
-  getAllColors() {
-    return this.productsService.findAllColors();
-  }
-
-  @Get('colors/:id')
-  getColor(@Param('id', ParseIntPipe) id: number) {
-    return this.productsService.getColor(id);
-  }
-
-  @Get('sizes/:id')
-  getSize(@Param('id', ParseIntPipe) id: number) {
-    return this.productsService.getSize(id);
   }
 
   @Post('sizes')
