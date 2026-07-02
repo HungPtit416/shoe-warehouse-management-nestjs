@@ -14,6 +14,7 @@ import {
   UploadedFiles,
   ParseFilePipe,
   FileTypeValidator,
+  Req,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
@@ -92,18 +93,7 @@ export class ProductsController extends CoreController {
 
   @Post('variants')
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(
-    FilesInterceptor('images', 10, {
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (req, file, callback) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
-          callback(null, `${uniqueSuffix}${extname(file.originalname)}`);
-        },
-      }),
-    }),
-  )
+  @UseInterceptors(FilesInterceptor('images', 10))
   async createVariant(
     @Body() createVariantDto: CreateVariantDto,
     @UploadedFiles(
@@ -127,19 +117,7 @@ export class ProductsController extends CoreController {
 
   @Patch('variants/:id')
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(
-    FilesInterceptor('images', 10, {
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (req, file, callback) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
-          callback(null, `${uniqueSuffix}${extname(file.originalname)}`);
-          //extname(): lấy đuôi file gốc
-        },
-      }),
-    }),
-  )
+  @UseInterceptors(FilesInterceptor('images', 10))
   async updateVariant(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateVariantDto: UpdateVariantDto,
@@ -180,7 +158,11 @@ export class ProductsController extends CoreController {
   }
 
   @Post('export')
-  async exportProduct(@Body(ValidationPipe) exportData: ProductExportDTO) {
-    return this.productsService.exportProduct(exportData);
+  async exportProduct(
+    @Body(ValidationPipe) exportData: ProductExportDTO,
+    @Req() req: any, // Use any to avoid missing express import issues
+  ) {
+    const userEmail = req.user?.email;
+    return this.productsService.exportProduct(exportData, userEmail);
   }
 }

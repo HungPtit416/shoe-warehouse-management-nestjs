@@ -13,6 +13,8 @@ services:
       - PORT=3000
       - REDIS_URL=redis://redis:6379
       - DATABASE_URL=file:./prisma/dev.db
+    env_file:
+      - .env
     volumes:
       - ./uploads:/usr/src/app/uploads
       - ./prisma/dev.db:/usr/src/app/prisma/dev.db

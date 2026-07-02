@@ -14,9 +14,16 @@ import * as path from 'path';
 import * as QRCode from 'qrcode';
 import { ProductImportDTO } from './dto/import-product.dto';
 import { ProductExportDTO } from './dto/export-product.dto';
+import { StorageService } from 'src/storage/storage.service';
+import { MailService } from 'src/mail/mail.service';
+
 @Injectable()
 export class ProductsService {
-  constructor(private databaseService: DatabaseService) {}
+  constructor(
+    private databaseService: DatabaseService,
+    private storageService: StorageService,
+    private mailService: MailService,
+  ) {}
 
   //   async findAll(filter: string) {
   //     return this.databaseService.product.findMany({
@@ -334,6 +341,11 @@ export class ProductsService {
     // Sử dụng price từ DTO nếu có, không thì dùng basePrice
     const finalPrice = createVariantDto.price ?? product.basePrice;
 
+    let uploadedUrls: string[] = [];
+    if (files && files.length > 0) {
+      uploadedUrls = await this.storageService.uploadMultipleFiles(files);
+    }
+
     const variant = await this.databaseService.productVariant.create({
       data: {
         stock: createVariantDto.stock,
@@ -354,7 +366,7 @@ export class ProductsService {
           },
         },
         images: {
-          create: files?.map((f) => ({ url: `/uploads/${f.filename}` })) || [],
+          create: uploadedUrls.map((url) => ({ url })),
         },
       },
     });
@@ -384,16 +396,19 @@ export class ProductsService {
 
     // Nếu có file mới upload
     if (files && files.length > 0) {
-      // Xóa file ảnh cũ nếu tồn tại
+      // Xóa file ảnh cũ nếu là local file
       if (currentVariant.images && currentVariant.images.length > 0) {
         for (const img of currentVariant.images) {
-          const oldImagePath = path.join(
-            process.cwd(),
-            img.url.replace('/uploads/', 'uploads/'),
-          );
-          if (fs.existsSync(oldImagePath)) {
-            fs.unlinkSync(oldImagePath);
+          if (img.url.startsWith('/uploads/')) {
+            const oldImagePath = path.join(
+              process.cwd(),
+              img.url.replace('/uploads/', 'uploads/'),
+            );
+            if (fs.existsSync(oldImagePath)) {
+              fs.unlinkSync(oldImagePath);
+            }
           }
+          // Note: ideally we should delete old S3 files here too
         }
       }
       
@@ -401,12 +416,14 @@ export class ProductsService {
         where: { variantId: id },
       });
 
+      const uploadedUrls = await this.storageService.uploadMultipleFiles(files);
+
       const updatedVariant = await this.databaseService.productVariant.update({
         where: { id },
         data: {
           ...updateData,
           images: {
-            create: files.map((f) => ({ url: `/uploads/${f.filename}` })),
+            create: uploadedUrls.map((url) => ({ url })),
           },
         },
       });
@@ -453,13 +470,15 @@ export class ProductsService {
       if (variant.images) {
         for (const img of variant.images) {
           try {
-            const imagePath = path.join(
-              process.cwd(),
-              img.url.replace('/uploads/', 'uploads/'),
-            );
+            if (img.url.startsWith('/uploads/')) {
+              const imagePath = path.join(
+                process.cwd(),
+                img.url.replace('/uploads/', 'uploads/'),
+              );
 
-            if (fs.existsSync(imagePath)) {
-              fs.unlinkSync(imagePath);
+              if (fs.existsSync(imagePath)) {
+                fs.unlinkSync(imagePath);
+              }
             }
           } catch (error) {
             console.error(
@@ -513,13 +532,15 @@ export class ProductsService {
     if (variant.images) {
       for (const img of variant.images) {
         try {
-          const imagePath = path.join(
-            process.cwd(),
-            img.url.replace('/uploads/', 'uploads/'),
-          );
+          if (img.url.startsWith('/uploads/')) {
+            const imagePath = path.join(
+              process.cwd(),
+              img.url.replace('/uploads/', 'uploads/'),
+            );
 
-          if (fs.existsSync(imagePath)) {
-            fs.unlinkSync(imagePath);
+            if (fs.existsSync(imagePath)) {
+              fs.unlinkSync(imagePath);
+            }
           }
         } catch (error) {
           console.error('Error deleting image file:', error);
@@ -674,7 +695,7 @@ export class ProductsService {
     };
   }
 
-  async exportProduct(exportData: ProductExportDTO) {
+  async exportProduct(exportData: ProductExportDTO, userEmail?: string) {
     try {
       // Kiểm tra variant tồn tại và số lượng
       const variant = await this.databaseService.productVariant.findUnique({
@@ -735,6 +756,47 @@ export class ProductsService {
         result.exportBill,
         result.updatedVariant,
       );
+
+      // Gửi email
+      if (userEmail) {
+        const emailHtml = `
+          <h2>PHIẾU XUẤT KHO</h2>
+          <p><strong>Mã phiếu:</strong> ${invoice.billNumber}</p>
+          <p><strong>Ngày xuất:</strong> ${invoice.date}</p>
+          <p><strong>Khách hàng:</strong> ${invoice.customer}</p>
+          <br/>
+          <h3>Chi tiết sản phẩm</h3>
+          <ul>
+            <li><strong>Tên:</strong> ${invoice.productDetails.name}</li>
+            <li><strong>Thương hiệu:</strong> ${invoice.productDetails.brand}</li>
+            <li><strong>Màu sắc/Size:</strong> ${invoice.productDetails.color} / ${invoice.productDetails.size}</li>
+            <li><strong>Số lượng:</strong> ${invoice.productDetails.quantity}</li>
+            <li><strong>Đơn giá:</strong> ${invoice.productDetails.price} VNĐ</li>
+            <li><strong>Thành tiền:</strong> ${invoice.productDetails.total} VNĐ</li>
+          </ul>
+          <p><strong>Ghi chú:</strong> ${invoice.note || 'Không có'}</p>
+          <br/>
+          <p>Vui lòng xem mã QR code đính kèm phía dưới để thanh toán.</p>
+          <img src="cid:qrcode" alt="QR Code" />
+        `;
+
+        const attachments = [
+          {
+            filename: 'qrcode.png',
+            content: qrCodeDataUrl.split('base64,')[1],
+            encoding: 'base64',
+            cid: 'qrcode',
+          }
+        ];
+
+        await this.mailService.sendEmail(
+          userEmail,
+          `Thông báo xuất kho: ${invoice.billNumber}`,
+          `Phiếu xuất kho ${invoice.billNumber} đã được tạo thành công.`,
+          emailHtml,
+          attachments
+        );
+      }
 
       return {
         success: true,

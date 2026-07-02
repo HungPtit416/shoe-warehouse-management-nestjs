@@ -1,24 +1,31 @@
-import { Injectable, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { HashModule } from './hash/hash.module';
-import { CategoriesController } from './categories/categories.controller';
 import { CategoriesModule } from './categories/categories.module';
-import { ProductsService } from './products/products.service';
-import { ProductsController } from './products/products.controller';
 import { ProductsModule } from './products/products.module';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { I18nModule, AcceptLanguageResolver, QueryResolver } from 'nestjs-i18n';
 import * as path from 'path';
 import { AppController } from './app.controller';
+import { StorageModule } from './storage/storage.module';
+import { MailModule } from './mail/mail.module';
+import { BullModule } from '@nestjs/bull';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       envFilePath: `.env.${process.env.NODE_ENV || 'development'}`,
       isGlobal: true,
+    }),
+    BullModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        redis: configService.get('REDIS_URL', 'redis://localhost:6379'),
+      }),
+      inject: [ConfigService],
     }),
     UsersModule,
     AuthModule,
@@ -40,6 +47,8 @@ import { AppController } from './app.controller';
         AcceptLanguageResolver,
       ],
     }),
+    StorageModule,
+    MailModule,
   ],
   controllers: [AppController],
   providers: [
